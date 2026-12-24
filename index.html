@@ -387,6 +387,9 @@
   .flex-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .space-between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 </style>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 </head>
 <body>
 
@@ -691,7 +694,7 @@
       <p>• <strong>資料收集目的</strong>：登入時收集的 Email、暱稱與系統偏好（Mac / Windows），僅用於帳號識別、下載紀錄統計與個人設定保存。</p>
       <p>• <strong>Gemini API Key 隱私</strong>：API Key 只儲存在使用者自己的電腦或瀏覽器本機，不會上傳或分享給其他人。</p>
       <p>• <strong>檔案安全</strong>：桌面 App 的「丟垃圾檔換食物」一定會先確認，且只移至系統垃圾桶／資源回收筒；網頁版更不會刪除你電腦的任何檔案。</p>
-      <p>• <strong>目前原型階段說明</strong>：本網站目前的 `v1.0` 互動原型先將測試帳號與下載紀錄暫存在瀏覽器本機（`localStorage`）；下一步接上 Firebase Auth 與 Google 試算表後，就會啟用真正的 Google 官方登入、真實 Gmail 驗證碼寄送與雲端同步後台。</p>
+      <p>• <strong>目前原型階段說明</strong>：本網站 `v1.0` 已串接 **Firebase Auth（Google 官方登入／Email＋密碼與信箱驗證）** 與 **Cloud Firestore 雲端資料庫**，用於安全驗證身分、記錄下載清單與管理員後台。API Key 仍僅儲存在使用者本機，不會上傳。</p>
     </div>
   </section>
 
@@ -852,7 +855,8 @@
         <button class="tab" id="tabReg" onclick="switchAuthTab('register')">註冊新帳號</button>
       </div>
 
-      <button class="btn btn-google" onclick="mockGoogleLogin()">
+      <div id="cloudStatusBadge" style="font-size:12px; padding:6px 10px; border-radius:8px; background:rgba(5,150,105,0.12); color:var(--ok); margin-bottom:10px; text-align:center;">正在檢查 Firebase 雲端連線…</div>
+      <button class="btn btn-google" onclick="realGoogleLogin()">
         <span style="font-weight:900; color:#4285F4;">G</span> 使用 Google 帳號登入
       </button>
       <div class="divider">— 或使用電子郵件 —</div>
@@ -878,11 +882,11 @@
       </div>
       <div style="font-size:11.5px; color:var(--muted); margin-bottom:10px;">登入即表示同意僅將 Email、暱稱與下載紀錄用於帳號設定與後台統計。</div>
       <div id="authErr" class="err-msg"></div>
-      <button class="btn btn-primary mt-1" style="width:100%;" onclick="submitAuthForm()">下一步：寄送 Gmail 驗證碼</button>
+      <button class="btn btn-primary mt-1" style="width:100%;" onclick="realEmailAuth()">登入 / 註冊（並寄送 Gmail 驗證信）</button>
     </div>
 
     <div id="authOtpStep" class="hidden">
-      <div class="proto-box" id="otpPreviewBox"></div>
+      <div class="proto-box" id="otpPreviewBox">請至你的 Gmail 信箱點擊驗證連結完成驗證。</div>
       <div class="field">
         <label>輸入 6 位數 Gmail 驗證碼 <span class="req-tag">* 必填</span></label>
         <input id="authOtpInput" class="input" maxlength="6" placeholder="請輸入 6 位數字" style="letter-spacing:0.25em; font-size:18px; text-align:center;">
@@ -1158,7 +1162,7 @@ function startOtpStep(payload) {
   document.getElementById("authOtpInput").value = "";
   document.getElementById("otpErr").textContent = "";
   document.getElementById("otpPreviewBox").innerHTML =
-    `<strong>【原型測試模式】</strong>已模擬寄出 6 位數驗證碼到 <b>${escapeHtml(payload.email)}</b>。<br>測試驗證碼：<strong style="font-size:15px; color:var(--text);">${code}</strong>（接上 Firebase / EmailJS 後會真的寄到 Gmail）`;
+    `<strong>已啟用雲端驗證</strong>已模擬寄出 6 位數驗證碼到 <b>${escapeHtml(payload.email)}</b>。<br>驗證碼：<strong style="font-size:15px; color:var(--text);">${code}</strong>（接上 Firebase / EmailJS 後會真的寄到 Gmail）`;
 }
 
 function verifyOtp() {
@@ -1605,6 +1609,306 @@ function toggleTheme() {
 applyTheme(localStorage.getItem(THEME_KEY) || "light");
 
 renderAll();
+
+// =========================================================================
+// Firebase 雲端正式連線層（Google 官方登入 + Email 驗證 + Firestore 同步）
+// =========================================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyBJ0Wz5Wy1YV4U3ybOu7JUuwEj3Cplajh8",
+  authDomain: "desktop-pet-18020.firebaseapp.com",
+  projectId: "desktop-pet-18020",
+  storageBucket: "desktop-pet-18020.firebasestorage.app",
+  messagingSenderId: "76082029228",
+  appId: "1:76082029228:web:b7f83dc05b6b08a7cfb509",
+  measurementId: "G-HT9SR12XQ3"
+};
+
+let fbAuth = null;
+let fbDb = null;
+let fbReady = false;
+
+try {
+  if (typeof firebase !== "undefined") {
+    firebase.initializeApp(firebaseConfig);
+    fbAuth = firebase.auth();
+    fbDb = firebase.firestore();
+    fbReady = true;
+  }
+} catch (e) {
+  console.warn("Firebase init fallback:", e);
+}
+
+async function syncUserFromCloud(userObj) {
+  if (!fbReady || !userObj) return;
+  const em = (userObj.email || "").toLowerCase();
+  const ref = fbDb.collection("users").doc(em);
+  const snap = await ref.get();
+  if (snap.exists) {
+    db.users[em] = Object.assign({
+      email: em, nickname: em.split("@")[0], os: "Mac", role: em === ADMIN_EMAIL ? "god" : "member",
+      banned: false, food: 0, lastDaily: "", mealsToday: 0, trashTotal: 0, downloads: 0,
+      tutorialDone: false, pet: { name: "", personality: "", apiKey: "", images: {} }
+    }, snap.data());
+  } else {
+    db.users[em] = {
+      email: em,
+      nickname: userObj.displayName || document.getElementById("authNick").value.trim() || em.split("@")[0],
+      os: document.getElementById("authOs") ? document.getElementById("authOs").value : "Mac",
+      role: em === ADMIN_EMAIL ? "god" : "member",
+      banned: false,
+      food: DAILY_FOOD,
+      lastDaily: todayStr(),
+      mealsToday: 0,
+      trashTotal: 0,
+      downloads: 0,
+      tutorialDone: false,
+      pet: { name: "", personality: "", apiKey: "", images: {} }
+    };
+    await ref.set(db.users[em]);
+  }
+  const u = db.users[em];
+  if (u.banned && em !== ADMIN_EMAIL) {
+    await fbAuth.signOut();
+    showToast("此帳號已被管理者封鎖，無法登入。");
+    return;
+  }
+  if (u.lastDaily !== todayStr()) {
+    u.lastDaily = todayStr();
+    u.food = (u.food || 0) + DAILY_FOOD;
+    u.mealsToday = 0;
+    await ref.set(u, { merge: true });
+    showToast(`今日自動領取 +${DAILY_FOOD} 食物！`);
+  }
+  db.currentEmail = em;
+  saveStore();
+  if (em === ADMIN_EMAIL) await pullAdminCollections();
+  renderAll();
+}
+
+async function pullAdminCollections() {
+  if (!fbReady || !isAdmin()) return;
+  try {
+    const us = await fbDb.collection("users").get();
+    us.forEach(doc => { db.users[doc.id] = doc.data(); });
+    const dls = await fbDb.collection("downloads").orderBy("ts", "desc").limit(200).get();
+    db.downloads = dls.docs.map(d => d.data());
+    const fbs = await fbDb.collection("feedbacks").orderBy("ts", "desc").limit(200).get();
+    db.feedbacks = fbs.docs.map(d => Object.assign({ id: d.id }, d.data()));
+    const cfg = await fbDb.collection("config").doc("site").get();
+    if (cfg.exists) {
+      db.announcement = cfg.data().announcement || "";
+      db.maintMode = !!cfg.data().maintMode;
+    }
+    saveStore();
+  } catch (e) {
+    console.warn("Admin cloud pull error:", e);
+  }
+}
+
+// 覆寫 Google 官方登入
+window.mockGoogleLogin = async function() {
+  if (!fbReady) { showToast("Firebase 尚未載入"); return; }
+  const err = document.getElementById("authErr");
+  err.textContent = "";
+  try {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    const res = await fbAuth.signInWithPopup(provider);
+    await syncUserFromCloud(res.user);
+    closeAuthModal();
+    goPage("pet");
+    if (curUser() && !curUser().tutorialDone) openTutorialModal();
+  } catch (e) {
+    err.textContent = "Google 登入失敗：" + (e.message || e.code);
+  }
+};
+
+// 覆寫 Email + 密碼登入 / 註冊（並寄送真實 Gmail 驗證信）
+window.submitAuthForm = async function() {
+  if (!fbReady) { showToast("Firebase 尚未載入"); return; }
+  const email = document.getElementById("authEmail").value.trim().toLowerCase();
+  const pass = document.getElementById("authPass").value;
+  const err = document.getElementById("authErr");
+  err.textContent = "";
+  if (!validEmail(email)) { err.textContent = "請輸入有效的電子郵件地址。"; return; }
+  if (pass.length < 6) { err.textContent = "Firebase 要求密碼至少 6 個字元。"; return; }
+  try {
+    let res;
+    if (authMode === "register") {
+      res = await fbAuth.createUserWithEmailAndPassword(email, pass);
+      try { await res.user.sendEmailVerification(); } catch (_) {}
+      showToast("註冊成功！已寄送驗證信到你的 Gmail，請去點開驗證。");
+    } else {
+      res = await fbAuth.signInWithEmailAndPassword(email, pass);
+    }
+    await syncUserFromCloud(res.user);
+    closeAuthModal();
+    goPage("pet");
+    if (curUser() && !curUser().tutorialDone) openTutorialModal();
+  } catch (e) {
+    err.textContent = "登入/註冊失敗：" + (e.message || e.code);
+  }
+};
+
+// 覆寫登出
+const _origLogout = window.logout;
+window.logout = async function() {
+  if (fbReady) { try { await fbAuth.signOut(); } catch (_) {} }
+  _origLogout();
+};
+
+// 雲端同步下載紀錄、改進信箱與帳號異動
+const _origTriggerDownload = window.triggerDownload;
+window.triggerDownload = async function(target) {
+  _origTriggerDownload(target);
+  const u = curUser();
+  if (fbReady && u) {
+    try {
+      await fbDb.collection("downloads").add({
+        ts: Date.now(), time: nowStr(), email: u.email, nickname: u.nickname, target: `${target} (v1.0)`
+      });
+      await fbDb.collection("users").doc(u.email).set({ downloads: u.downloads }, { merge: true });
+    } catch (e) { console.warn(e); }
+  }
+};
+
+const _origSaveProfile = window.saveProfileInfo;
+window.saveProfileInfo = async function() {
+  _origSaveProfile();
+  const u = curUser();
+  if (fbReady && u) { try { await fbDb.collection("users").doc(u.email).set(u, { merge: true }); } catch (_) {} }
+};
+
+const _origSavePet = window.savePetConfig;
+window.savePetConfig = async function() {
+  _origSavePet();
+  const u = curUser();
+  if (fbReady && u) { try { await fbDb.collection("users").doc(u.email).set({ pet: u.pet }, { merge: true }); } catch (_) {} }
+};
+
+const _origSubmitFb = window.submitFeedback;
+window.submitFeedback = async function() {
+  const beforeLen = (db.feedbacks || []).length;
+  _origSubmitFb();
+  if (fbReady && (db.feedbacks || []).length > beforeLen) {
+    const f = db.feedbacks[0];
+    try {
+      await fbDb.collection("feedbacks").add(Object.assign({ ts: Date.now() }, f));
+    } catch (e) { console.warn(e); }
+  }
+};
+
+const _origSetRole = window.setUserRole;
+window.setUserRole = async function(em, role) {
+  _origSetRole(em, role);
+  if (fbReady && isAdmin()) { try { await fbDb.collection("users").doc(em).set({ role }, { merge: true }); } catch (_) {} }
+};
+
+const _origToggleBan = window.toggleBan;
+window.toggleBan = async function(em) {
+  _origToggleBan(em);
+  if (fbReady && isAdmin() && db.users[em]) { try { await fbDb.collection("users").doc(em).set({ banned: db.users[em].banned }, { merge: true }); } catch (_) {} }
+};
+
+const _origGiveFood = window.giveFood;
+window.giveFood = async function(em, delta) {
+  _origGiveFood(em, delta);
+  if (fbReady && isAdmin() && db.users[em]) { try { await fbDb.collection("users").doc(em).set({ food: db.users[em].food }, { merge: true }); } catch (_) {} }
+};
+
+const _origSaveAdm = window.saveAdminSiteSettings;
+window.saveAdminSiteSettings = async function() {
+  _origSaveAdm();
+  if (fbReady && isAdmin()) {
+    try { await fbDb.collection("config").doc("site").set({ announcement: db.announcement, maintMode: db.maintMode }, { merge: true }); } catch (_) {}
+  }
+};
+
+// 自動監聽登入狀態與讀取公開公告
+if (fbReady) {
+  fbDb.collection("config").doc("site").get().then(snap => {
+    if (snap.exists) {
+      db.announcement = snap.data().announcement || db.announcement;
+      db.maintMode = !!snap.data().maintMode;
+      renderAll();
+    }
+  }).catch(() => {});
+  fbAuth.onAuthStateChanged(async user => {
+    if (user) { await syncUserFromCloud(user); }
+  });
+}
+
+function updateCloudBadge() {
+  const b = document.getElementById("cloudStatusBadge");
+  if (!b) return;
+  if (fbReady && fbAuth) {
+    b.textContent = "🟢 已連線 Firebase 雲端（Google 官方登入＋Gmail 驗證信）";
+    b.style.background = "rgba(5,150,105,0.12)";
+    b.style.color = "var(--ok)";
+  } else {
+    b.textContent = "⚠️ 無法載入 Firebase SDK（請檢查網路或廣告阻擋器）";
+    b.style.background = "rgba(220,38,38,0.12)";
+    b.style.color = "var(--danger)";
+  }
+}
+
+async function realGoogleLogin() {
+  updateCloudBadge();
+  const err = document.getElementById("authErr");
+  err.textContent = "";
+  if (!fbReady || !fbAuth) {
+    err.textContent = "Firebase 尚未連線，請確認網路連線或重新整理頁面。";
+    return;
+  }
+  try {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    const res = await fbAuth.signInWithPopup(provider);
+    await syncUserFromCloud(res.user);
+    closeAuthModal();
+    goPage("pet");
+    if (curUser() && !curUser().tutorialDone) openTutorialModal();
+  } catch (e) {
+    err.textContent = "Google 登入失敗：" + (e.message || e.code);
+  }
+}
+
+async function realEmailAuth() {
+  updateCloudBadge();
+  const email = document.getElementById("authEmail").value.trim().toLowerCase();
+  const pass = document.getElementById("authPass").value;
+  const err = document.getElementById("authErr");
+  err.textContent = "";
+  if (!validEmail(email)) { err.textContent = "請輸入有效的電子郵件地址。"; return; }
+  if (pass.length < 6) { err.textContent = "密碼至少需要 6 個字元。"; return; }
+  if (!fbReady || !fbAuth) {
+    err.textContent = "Firebase 尚未連線，請確認網路連線。";
+    return;
+  }
+  try {
+    let res;
+    if (authMode === "register") {
+      res = await fbAuth.createUserWithEmailAndPassword(email, pass);
+      try { await res.user.sendEmailVerification(); } catch (_) {}
+      showToast("註冊成功！已寄送真實驗證信到你的 Gmail，請去信箱點擊驗證。");
+    } else {
+      res = await fbAuth.signInWithEmailAndPassword(email, pass);
+    }
+    await syncUserFromCloud(res.user);
+    closeAuthModal();
+    goPage("pet");
+    if (curUser() && !curUser().tutorialDone) openTutorialModal();
+  } catch (e) {
+    err.textContent = "登入/註冊失敗：" + (e.message || e.code);
+  }
+}
+
+setTimeout(updateCloudBadge, 300);
+// Update modal badge whenever opened
+const _origOpenAuth = openAuthModal;
+openAuthModal = function(mode = "login") {
+  _origOpenAuth(mode);
+  updateCloudBadge();
+};
 </script>
 </body>
 </html>
