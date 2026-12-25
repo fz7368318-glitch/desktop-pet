@@ -503,7 +503,7 @@
         </div>
         <p style="color:var(--muted); font-size:13.5px; margin:10px 0 14px;">支援 Intel 與 Apple Silicon（M1–M4）雙架構通用。包含 Q版昊狼、24fps 展示動畫與完整食物／丟垃圾系統。</p>
         <ul style="font-size:13px; color:var(--muted); padding-left:18px; margin-bottom:16px;">
-          <li>檔案：`UniversalPet_AllMac_v1.0.dmg`</li>
+          <li>檔案：UniversalPet_AllMac.dmg（Intel + M 系列雙晶片通用）</li>
           <li>系統需求：macOS 12 以上</li>
           <li>首次開啟若被擋：對 App 按右鍵 → 打開</li>
         </ul>
@@ -1910,19 +1910,18 @@ openAuthModal = function(mode = "login") {
   updateCloudBadge();
 };
 
-// 正式「一鍵直接下載」連結（Google Drive uc?export=download）
+// 正式「一鍵直接下載」連結（Mac 真 .dmg / Windows 桌面與免安裝網頁版）
 const DIRECT_DL_URLS = {
-  "Mac": "https://drive.google.com/uc?export=download&id=1I9mKNDXPBVAZ01YcwPIU31W8y3ZbcY5r",
+  "Mac": "https://drive.google.com/uc?export=download&id=1bAMkwRmPia44ElexxFFXQTzNGmHTDZph",
   "Windows EXE 桌面版": "https://drive.google.com/uc?export=download&id=1I9mKNDXPBVAZ01YcwPIU31W8y3ZbcY5r",
   "Windows 免安裝網頁版": "https://drive.google.com/uc?export=download&id=1y-O8VwY8208XqONJxziSURmRA_mNptRd"
 };
-const _prevDlFn2 = window.triggerDownload;
+const _prevDlFnFinal = window.triggerDownload;
 window.triggerDownload = async function(target) {
   const u = curUser();
   if (!u) { openAuthModal("login"); return; }
   if (db.maintMode && !isAdmin()) { showToast("目前下載區維護中"); return; }
-  const url = DIRECT_DL_URLS[target] || "https://drive.google.com/uc?export=download&id=1I9mKNDXPBVAZ01YcwPIU31W8y3ZbcY5r";
-  // 直接觸發檔案下載
+  const url = DIRECT_DL_URLS[target] || "https://drive.google.com/uc?export=download&id=1bAMkwRmPia44ElexxFFXQTzNGmHTDZph";
   const a = document.createElement("a");
   a.href = url;
   a.target = "_blank";
@@ -1930,7 +1929,7 @@ window.triggerDownload = async function(target) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  await _prevDlFn2(target);
+  await _prevDlFnFinal(target);
   showToast("已開始直接下載：" + target + "（v1.0），並已記錄到後台！");
 };
 </script>
