@@ -1909,6 +1909,19 @@ openAuthModal = function(mode = "login") {
   _origOpenAuth(mode);
   updateCloudBadge();
 };
+
+// 正式下載連結（Google 雲端硬碟公開資料夾）
+const REAL_DOWNLOAD_URL = "https://drive.google.com/drive/folders/1fXl4GMJAGpRRJalSK5jr9POizNCqsBMx?usp=sharing";
+const _prevDlFn = window.triggerDownload;
+window.triggerDownload = async function(target) {
+  const u = curUser();
+  if (!u) { openAuthModal("login"); return; }
+  if (db.maintMode && !isAdmin()) { showToast("目前下載區維護中"); return; }
+  // 先開啟下載連結（避免非同步之後被瀏覽器擋彈出視窗）
+  window.open(REAL_DOWNLOAD_URL, "_blank", "noopener,noreferrer");
+  await _prevDlFn(target);
+  showToast("已開啟下載頁面（" + target + " v1.0）並記錄到後台！");
+};
 </script>
 </body>
 </html>
