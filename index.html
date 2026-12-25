@@ -1910,17 +1910,28 @@ openAuthModal = function(mode = "login") {
   updateCloudBadge();
 };
 
-// 正式下載連結（Google 雲端硬碟公開資料夾）
-const REAL_DOWNLOAD_URL = "https://drive.google.com/drive/folders/1fXl4GMJAGpRRJalSK5jr9POizNCqsBMx?usp=sharing";
-const _prevDlFn = window.triggerDownload;
+// 正式「一鍵直接下載」連結（Google Drive uc?export=download）
+const DIRECT_DL_URLS = {
+  "Mac": "https://drive.google.com/uc?export=download&id=1I9mKNDXPBVAZ01YcwPIU31W8y3ZbcY5r",
+  "Windows EXE 桌面版": "https://drive.google.com/uc?export=download&id=1I9mKNDXPBVAZ01YcwPIU31W8y3ZbcY5r",
+  "Windows 免安裝網頁版": "https://drive.google.com/uc?export=download&id=1y-O8VwY8208XqONJxziSURmRA_mNptRd"
+};
+const _prevDlFn2 = window.triggerDownload;
 window.triggerDownload = async function(target) {
   const u = curUser();
   if (!u) { openAuthModal("login"); return; }
   if (db.maintMode && !isAdmin()) { showToast("目前下載區維護中"); return; }
-  // 先開啟下載連結（避免非同步之後被瀏覽器擋彈出視窗）
-  window.open(REAL_DOWNLOAD_URL, "_blank", "noopener,noreferrer");
-  await _prevDlFn(target);
-  showToast("已開啟下載頁面（" + target + " v1.0）並記錄到後台！");
+  const url = DIRECT_DL_URLS[target] || "https://drive.google.com/uc?export=download&id=1I9mKNDXPBVAZ01YcwPIU31W8y3ZbcY5r";
+  // 直接觸發檔案下載
+  const a = document.createElement("a");
+  a.href = url;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  await _prevDlFn2(target);
+  showToast("已開始直接下載：" + target + "（v1.0），並已記錄到後台！");
 };
 </script>
 </body>
