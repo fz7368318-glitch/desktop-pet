@@ -1392,7 +1392,7 @@ function renderAdmin() {
       <td>${isGod ? roleTag("god") : `<select style="width:auto; padding:4px 8px; font-size:12px;" onchange="setUserRole('${u.email}', this.value)"><option value="member" ${u.role!=='tester'?'selected':''}>一般會員</option><option value="tester" ${u.role==='tester'?'selected':''}>測試員</option></select>`}</td>
       <td>${u.banned ? '<span class="tag tag-bad">已封鎖</span>' : '<span class="tag tag-ok">正常</span>'}</td>
       <td>${u.downloads || 0}</td>
-      <td>${isGod ? '—' : `<button class="btn btn-danger btn-sm" onclick="toggleBan('${u.email}')">${u.banned ? '解封' : '封鎖'}</button>`}</td>
+      <td style="white-space:nowrap;">${isGod ? '—' : `<button class="btn btn-sm" style="margin-right:4px;" onclick="toggleBan('${u.email}')">${u.banned ? '解封' : '封鎖'}</button><button class="btn btn-danger btn-sm" onclick="forceDeleteUser('${u.email}')">強制註銷</button>`}</td>
     </tr>`;
   }).join("") : `<tr><td colspan="7" style="color:var(--muted); text-align:center;">找不到符合的會員</td></tr>`;
 
@@ -1422,6 +1422,25 @@ async function setUserRole(em, role) {
   if (!isAdmin() || !db.users[em]) return;
   db.users[em].role = role; saveStore(); renderAll(); showToast(`已更新 ${em} 權限`);
   if (fbReady) { try { await fbDb.collection("users").doc(em).set({ role }, { merge: true }); } catch (_) {} }
+}
+
+async function forceDeleteUser(em) {
+  if (!isAdmin() || !em || em === ADMIN_EMAIL) return;
+  if (!confirm(`確定要強制註銷會員「${em}」嗎？\n將刪除他在網站的會員資料與聊天室通訊錄。`)) return;
+  if (!confirm("再次確認：確定要永久刪除這筆會員資料嗎？")) return;
+  try {
+    if (fbReady) {
+      await fbDb.collection("users").doc(em).delete();
+      try { await fbDb.collection("directory").doc(em.toLowerCase()).delete(); } catch (_) {}
+    }
+    delete db.users[em];
+    if (Array.isArray(dirUsers)) dirUsers = dirUsers.filter(x => (x.email || "").toLowerCase() !== em.toLowerCase());
+    saveStore();
+    renderAll();
+    showToast(`已強制註銷 ${em}（若要連登入信箱一併刪除，請至 Firebase Authentication 手動移除）`);
+  } catch (e) {
+    showToast("強制註銷失敗：" + (e.message || e));
+  }
 }
 async function toggleBan(em) {
   if (!isAdmin() || !db.users[em] || em === ADMIN_EMAIL) return;
