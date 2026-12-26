@@ -277,24 +277,15 @@
           <h3>Windows 版（Win 專用）</h3>
           <span class="tag tag-mod">v1.0</span>
         </div>
-        <p style="color:var(--muted); font-size:13.5px; margin:10px 0 14px;">提供桌面版打包檔與免安裝瀏覽器網頁版兩種選擇。</p>
+        <p style="color:var(--muted); font-size:13.5px; margin:10px 0 14px;">提供 Windows 桌面版打包檔下載。</p>
         <div style="display:flex; flex-direction:column; gap:10px;">
           <div>
             <div class="space-between" style="margin-bottom:4px; font-size:12px;"><span style="color:var(--muted);">Windows 桌面版</span><span class="tag tag-ok" id="tagWinExeStatus">開放下載</span></div>
             <div id="maintMsgWinExe" class="err-msg hidden" style="margin-bottom:4px;">Windows 桌面版目前維護暫停中。</div>
             <button class="btn btn-primary" style="width:100%;" id="btnDlWinExe" onclick="triggerDownload('Windows EXE 桌面版')">下載 Windows 桌面版（v1.0）</button>
           </div>
-          <div>
-            <div class="space-between" style="margin-bottom:4px; font-size:12px;"><span style="color:var(--muted);">Windows 免安裝網頁版</span><span class="tag tag-ok" id="tagWinWebStatus">開放開啟</span></div>
-            <div id="maintMsgWinWeb" class="err-msg hidden" style="margin-bottom:4px;">Windows 免安裝網頁版目前維護暫停中。</div>
-            <button class="btn" style="width:100%;" id="btnDlWinWeb" onclick="triggerDownload('Windows 免安裝網頁版')">開啟 Windows 免安裝網頁版（v1.0）</button>
-            <div id="winWebUrlBox" class="hidden" style="margin-top:8px; padding:8px 10px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); font-size:12px; display:flex; align-items:center; gap:8px;">
-              <a id="winWebUrlLink" href="#" target="_blank" rel="noopener noreferrer" style="color:var(--accent); word-break:break-all; flex:1; text-decoration:none;"></a>
-              <button class="btn btn-sm" type="button" onclick="copyWinWebUrl()">複製</button>
-            </div>
-          </div>
         </div>
-        <p style="font-size:12px; color:var(--muted); margin-top:10px;">提示：點擊上方按鈕或直接開啟/複製網址即可使用；管理員開啟維護模式時將自動隱藏網址並暫停開啟。</p>
+        <p style="font-size:12px; color:var(--muted); margin-top:10px;">提示：下載 .zip 後請先按右鍵「解壓縮全部」再執行安裝。</p>
       </div>
     </div>
   </section>
@@ -396,7 +387,7 @@
     <p class="sec-sub">照著這 4 步，快速完成靈狼桌面小寵物設定。</p>
     <div class="card">
       <div class="faq-item"><div class="faq-q">步驟 1：登入並驗證信箱</div><div class="faq-a">使用 Google 帳號登入，或用 Email＋密碼註冊並點擊 Gmail 收到的驗證連結後，才會解鎖下載中心與設定頁面。</div></div>
-      <div class="faq-item"><div class="faq-q">步驟 2：下載對應版本（v1.0）</div><div class="faq-a">Mac 選 UniversalPet_AllMac.dmg（拖進應用程式後右鍵打開）；Windows 可選桌面版或免安裝網頁版（先解壓縮再打開）。</div></div>
+      <div class="faq-item"><div class="faq-q">步驟 2：下載對應版本（v1.0）</div><div class="faq-a">Mac 選 UniversalPet_AllMac.dmg（拖進應用程式後右鍵打開）；Windows 選桌面版打包檔（下載後先解壓縮再執行）。</div></div>
       <div class="faq-item"><div class="faq-q">步驟 3：填寫空白寵物設定表單</div><div class="faq-a">首次登入會看到空白格子，請完成所有紅字「* 必填」欄位；24fps 展示動畫與 API Key 為選填。</div></div>
       <div class="faq-item"><div class="faq-q">步驟 4：開始桌面互動與 24fps 展示</div><div class="faq-a">在桌面 App 中可自由拖曳、每 4 秒眨眼、閒置 30 秒散步，右鍵點「展示」即可播放透明覆蓋動畫。</div></div>
       <div class="mt-2">
@@ -432,7 +423,7 @@
     <div class="card">
       <div class="faq-item"><div class="faq-q">Q：Mac 第一次打開跳出「Apple 無法檢查是否包含惡意軟體」怎麼辦？</div><div class="faq-a">請先將 UniversalPet 拖進「應用程式（Applications）」資料夾（不要直接在 .dmg 內雙擊），再對著它按右鍵選擇「打開」，或在終端機輸入 xattr -cr /Applications/UniversalPet.app。</div></div>
       <div class="faq-item"><div class="faq-q">Q：用 Email 註冊後沒收到驗證信怎麼辦？</div><div class="faq-a">請先查看 Gmail 的「垃圾郵件」或搜尋 noreply@desktop-pet-18020.firebaseapp.com；登入視窗也提供「重新寄送驗證信」按鈕。</div></div>
-      <div class="faq-item"><div class="faq-q">Q：Windows 打開網頁版變成破圖怎麼辦？</div><div class="faq-a">請不要直接在壓縮檔裡面雙擊 index.html。先對 .zip 按右鍵 →「解壓縮全部」，再進到新資料夾打開。</div></div>
+</div>
       <div class="faq-item"><div class="faq-q">Q：一定要填 Gemini API Key 嗎？</div><div class="faq-a">不用，API Key 為選填，不填也能正常使用桌面互動與展示動畫。</div></div>
     </div>
   </section>
@@ -527,17 +518,6 @@
             <option value="maint">維護中（暫停下載）</option>
           </select>
         </div>
-        <div class="field">
-          <label>Windows 網頁版狀態</label>
-          <select id="admMaintWinWeb">
-            <option value="open">正常開放開啟</option>
-            <option value="maint">維護中（隱藏網址並暫停）</option>
-          </select>
-        </div>
-      </div>
-      <div class="field" style="margin-bottom:12px;">
-        <label>Windows 免安裝網頁版直接網址（雲端同步）</label>
-        <input type="text" id="admWinWebUrl" placeholder="https://...">
       </div>
       <button class="btn btn-primary btn-sm" onclick="saveAdminSiteSettings()">💾 套用並同步到全站雲端</button>
     </div>
@@ -688,8 +668,7 @@ const firebaseConfig = {
 };
 const DIRECT_DL_URLS = {
   "Mac": "https://drive.google.com/uc?export=download&id=1bAMkwRmPia44ElexxFFXQTzNGmHTDZph",
-  "Windows EXE 桌面版": "https://drive.google.com/uc?export=download&id=1I9mKNDXPBVAZ01YcwPIU31W8y3ZbcY5r",
-  "Windows 免安裝網頁版": "https://fz7368318-glitch.github.io/desktop-pet/pet.html"
+  "Windows EXE 桌面版": "https://drive.google.com/uc?export=download&id=1I9mKNDXPBVAZ01YcwPIU31W8y3ZbcY5r"
 };
 const SLOTS = [
   ["chibi_clingy", "待機 / 撒嬌（主圖）"],
@@ -706,7 +685,7 @@ const SLOTS = [
 const TUTORIAL_STEPS = [
   ["步驟 1 / 4：帳號驗證與下載", "歡迎來到靈狼 v1.0。\n\n使用 Google 帳號登入，或以 Email＋密碼註冊並點擊 Gmail 驗證連結後，才會解鎖 Mac 與 Windows 的下載按鈕。"],
   ["步驟 2 / 4：空白寵物設定表單", "首次登入時，「寵物設置」會保持空白格子：\n• 紅字「* 必填」：角色名稱、個性設定、全部 10 張角色圖片\n• 「選填」：24fps 展示動畫與 Gemini API Key\n填完可匯出 profile.json。"],
-  ["步驟 3 / 4：Mac 與 Windows 安裝提醒", "Mac 下載 UniversalPet_AllMac.dmg 後，請先將 UniversalPet 拖進「應用程式」資料夾，再按右鍵打開（不要在 .dmg 裡直接雙擊）。\nWindows 免安裝網頁版請先「解壓縮全部」再雙擊 index.html。"],
+  ["步驟 3 / 4：Mac 與 Windows 安裝提醒", "Mac 下載 UniversalPet_AllMac.dmg 後，請先將 UniversalPet 拖進「應用程式」資料夾，再按右鍵打開（不要在 .dmg 裡直接雙擊）。"],
   ["步驟 4 / 4：開始桌面互動", "打開桌面 App 後可自由拖曳、每 4 秒眨眼、閒置 30 秒散步，右鍵點「展示」即可播放 24fps 透明覆蓋動畫。"],
 ];
 
@@ -731,8 +710,6 @@ function defaultStore() {
     announcement: "靈狼 v1.0（第一版本）正式上線。",
     maintMac: false,
     maintWinExe: false,
-    maintWinWeb: false,
-    winWebUrl: "https://fz7368318-glitch.github.io/desktop-pet/pet.html",
     users: {},
     downloads: [],
     feedbacks: []
@@ -759,7 +736,6 @@ function isAdmin() { const u = curUser(); return !!(u && u.email === ADMIN_EMAIL
 function isTargetMaint(target) {
   if (target === "Mac") return !!db.maintMac;
   if (target === "Windows EXE 桌面版") return !!db.maintWinExe;
-  if (target === "Windows 免安裝網頁版") return !!db.maintWinWeb;
   return false;
 }
 
@@ -814,27 +790,17 @@ function renderAll() {
   const dlConfigs = [
     ["Mac", "btnDlMac", "tagMacStatus", "maintMsgMac"],
     ["Windows EXE 桌面版", "btnDlWinExe", "tagWinExeStatus", "maintMsgWinExe"],
-    ["Windows 免安裝網頁版", "btnDlWinWeb", "tagWinWebStatus", "maintMsgWinWeb"],
   ];
   dlConfigs.forEach(([target, btnId, tagId, msgId]) => {
     const maint = isTargetMaint(target);
     const btn = document.getElementById(btnId);
     const tag = document.getElementById(tagId);
     const msg = document.getElementById(msgId);
-    tag.textContent = maint ? "維護中（已暫停）" : (target === "Mac" ? "開放下載 · v1.0" : (target === "Windows 免安裝網頁版" ? "開放開啟" : "開放下載"));
+    tag.textContent = maint ? "維護中（已暫停）" : (target === "Mac" ? "開放下載 · v1.0" : "開放下載");
     tag.className = "tag " + (maint ? "tag-bad" : "tag-ok");
     msg.classList.toggle("hidden", !maint);
     btn.disabled = !u || maint;
   });
-  const wwUrl = (db.winWebUrl || DIRECT_DL_URLS["Windows 免安裝網頁版"] || "").trim();
-  const wwBox = document.getElementById("winWebUrlBox");
-  const wwLink = document.getElementById("winWebUrlLink");
-  if (wwBox && wwLink) {
-    const showBox = !!u && !isTargetMaint("Windows 免安裝網頁版") && !!wwUrl;
-    wwBox.classList.toggle("hidden", !showBox);
-    wwLink.href = wwUrl || "#";
-    wwLink.textContent = wwUrl;
-  }
 
   // Profile
   document.getElementById("profileGate").classList.toggle("hidden", !!u);
@@ -971,8 +937,6 @@ async function pullSiteConfig() {
       if (typeof d.announcement === "string") db.announcement = d.announcement;
       db.maintMac = !!d.maintMac;
       db.maintWinExe = !!d.maintWinExe;
-      db.maintWinWeb = !!d.maintWinWeb;
-      if (typeof d.winWebUrl === "string" && d.winWebUrl.trim()) db.winWebUrl = d.winWebUrl.trim();
       saveStore();
     }
   } catch (e) {}
@@ -1085,17 +1049,11 @@ async function logout() {
 }
 
 // Download (with strict per-platform maintenance check)
-function copyWinWebUrl() {
-  if (isTargetMaint("Windows 免安裝網頁版")) { showToast("Windows 免安裝網頁版目前維護暫停中！"); return; }
-  const wwUrl = (db.winWebUrl || DIRECT_DL_URLS["Windows 免安裝網頁版"] || "").trim();
-  if (!wwUrl) return;
-  navigator.clipboard?.writeText(wwUrl).then(() => showToast("已複製 Windows 網頁版網址！")).catch(() => showToast(wwUrl));
-}
 async function triggerDownload(target) {
   const u = curUser();
   if (!u) { openAuthModal("login"); return; }
   if (isTargetMaint(target)) { showToast(target + " 目前維護暫停中！"); return; }
-  const url = target === "Windows 免安裝網頁版" ? (db.winWebUrl || DIRECT_DL_URLS[target]) : DIRECT_DL_URLS[target];
+  const url = DIRECT_DL_URLS[target];
   if (!url) return;
   const a = document.createElement("a");
   a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
@@ -1104,7 +1062,7 @@ async function triggerDownload(target) {
   db.downloads.unshift({ ts: Date.now(), time: nowStr(), email: u.email, nickname: u.nickname, target: `${target} (v1.0)` });
   saveStore();
   renderAll();
-  showToast(target === "Windows 免安裝網頁版" ? `已開啟網址：${target}（v1.0）` : `已開始下載：${target}（v1.0）`);
+  showToast(`已開始下載：${target}（v1.0）`);
   if (fbReady) {
     try {
       await fbDb.collection("downloads").add({ ts: Date.now(), time: nowStr(), email: u.email, nickname: u.nickname, target: `${target} (v1.0)` });
@@ -1259,9 +1217,6 @@ function renderAdmin() {
   document.getElementById("admAnnInput").value = db.announcement || "";
   document.getElementById("admMaintMac").value = db.maintMac ? "maint" : "open";
   document.getElementById("admMaintWinExe").value = db.maintWinExe ? "maint" : "open";
-  document.getElementById("admMaintWinWeb").value = db.maintWinWeb ? "maint" : "open";
-  const admWw = document.getElementById("admWinWebUrl");
-  if (admWw) admWw.value = db.winWebUrl || DIRECT_DL_URLS["Windows 免安裝網頁版"] || "";
 
   document.getElementById("admUserTable").innerHTML = users.map(u => {
     const isGod = u.email === ADMIN_EMAIL;
@@ -1307,18 +1262,13 @@ async function saveAdminSiteSettings() {
   db.announcement = document.getElementById("admAnnInput").value.trim();
   db.maintMac = document.getElementById("admMaintMac").value === "maint";
   db.maintWinExe = document.getElementById("admMaintWinExe").value === "maint";
-  db.maintWinWeb = document.getElementById("admMaintWinWeb").value === "maint";
-  const admWw = document.getElementById("admWinWebUrl");
-  if (admWw && admWw.value.trim()) db.winWebUrl = admWw.value.trim();
   saveStore(); renderAll();
   if (fbReady) {
     try {
       await fbDb.collection("config").doc("site").set({
         announcement: db.announcement,
         maintMac: db.maintMac,
-        maintWinExe: db.maintWinExe,
-        maintWinWeb: db.maintWinWeb,
-        winWebUrl: db.winWebUrl || DIRECT_DL_URLS["Windows 免安裝網頁版"]
+        maintWinExe: db.maintWinExe
       }, { merge: true });
       showToast("已套用並同步到全站雲端！");
     } catch (e) { showToast("已套用本機（雲端寫入失敗）"); }
