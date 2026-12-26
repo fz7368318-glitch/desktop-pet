@@ -285,12 +285,16 @@
             <button class="btn btn-primary" style="width:100%;" id="btnDlWinExe" onclick="triggerDownload('Windows EXE 桌面版')">下載 Windows 桌面版（v1.0）</button>
           </div>
           <div>
-            <div class="space-between" style="margin-bottom:4px; font-size:12px;"><span style="color:var(--muted);">Windows 免安裝網頁版</span><span class="tag tag-ok" id="tagWinWebStatus">開放下載</span></div>
+            <div class="space-between" style="margin-bottom:4px; font-size:12px;"><span style="color:var(--muted);">Windows 免安裝網頁版</span><span class="tag tag-ok" id="tagWinWebStatus">開放開啟</span></div>
             <div id="maintMsgWinWeb" class="err-msg hidden" style="margin-bottom:4px;">Windows 免安裝網頁版目前維護暫停中。</div>
-            <button class="btn" style="width:100%;" id="btnDlWinWeb" onclick="triggerDownload('Windows 免安裝網頁版')">下載 Windows 免安裝網頁版（v1.0）</button>
+            <button class="btn" style="width:100%;" id="btnDlWinWeb" onclick="triggerDownload('Windows 免安裝網頁版')">開啟 Windows 免安裝網頁版（v1.0）</button>
+            <div id="winWebUrlBox" class="hidden" style="margin-top:8px; padding:8px 10px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); font-size:12px; display:flex; align-items:center; gap:8px;">
+              <a id="winWebUrlLink" href="#" target="_blank" rel="noopener noreferrer" style="color:var(--accent); word-break:break-all; flex:1; text-decoration:none;"></a>
+              <button class="btn btn-sm" type="button" onclick="copyWinWebUrl()">複製</button>
+            </div>
           </div>
         </div>
-        <p style="font-size:12px; color:var(--muted); margin-top:10px;">提示：下載 .zip 後請先按右鍵「解壓縮全部」再雙擊打開。</p>
+        <p style="font-size:12px; color:var(--muted); margin-top:10px;">提示：點擊上方按鈕或直接開啟/複製網址即可使用；管理員開啟維護模式時將自動隱藏網址並暫停開啟。</p>
       </div>
     </div>
   </section>
@@ -524,12 +528,16 @@
           </select>
         </div>
         <div class="field">
-          <label>Windows 網頁版下載狀態</label>
+          <label>Windows 網頁版狀態</label>
           <select id="admMaintWinWeb">
-            <option value="open">正常開放下載</option>
-            <option value="maint">維護中（暫停下載）</option>
+            <option value="open">正常開放開啟</option>
+            <option value="maint">維護中（隱藏網址並暫停）</option>
           </select>
         </div>
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label>Windows 免安裝網頁版直接網址（雲端同步）</label>
+        <input type="text" id="admWinWebUrl" placeholder="https://...">
       </div>
       <button class="btn btn-primary btn-sm" onclick="saveAdminSiteSettings()">💾 套用並同步到全站雲端</button>
     </div>
@@ -681,7 +689,7 @@ const firebaseConfig = {
 const DIRECT_DL_URLS = {
   "Mac": "https://drive.google.com/uc?export=download&id=1bAMkwRmPia44ElexxFFXQTzNGmHTDZph",
   "Windows EXE 桌面版": "https://drive.google.com/uc?export=download&id=1I9mKNDXPBVAZ01YcwPIU31W8y3ZbcY5r",
-  "Windows 免安裝網頁版": "https://drive.google.com/uc?export=download&id=1y-O8VwY8208XqONJxziSURmRA_mNptRd"
+  "Windows 免安裝網頁版": "https://drive.google.com/file/d/1y-O8VwY8208XqONJxziSURmRA_mNptRd/view?usp=sharing"
 };
 const SLOTS = [
   ["chibi_clingy", "待機 / 撒嬌（主圖）"],
@@ -724,6 +732,7 @@ function defaultStore() {
     maintMac: false,
     maintWinExe: false,
     maintWinWeb: false,
+    winWebUrl: "https://drive.google.com/file/d/1y-O8VwY8208XqONJxziSURmRA_mNptRd/view?usp=sharing",
     users: {},
     downloads: [],
     feedbacks: []
@@ -812,11 +821,20 @@ function renderAll() {
     const btn = document.getElementById(btnId);
     const tag = document.getElementById(tagId);
     const msg = document.getElementById(msgId);
-    tag.textContent = maint ? "維護中（已暫停）" : (target === "Mac" ? "開放下載 · v1.0" : "開放下載");
+    tag.textContent = maint ? "維護中（已暫停）" : (target === "Mac" ? "開放下載 · v1.0" : (target === "Windows 免安裝網頁版" ? "開放開啟" : "開放下載"));
     tag.className = "tag " + (maint ? "tag-bad" : "tag-ok");
     msg.classList.toggle("hidden", !maint);
     btn.disabled = !u || maint;
   });
+  const wwUrl = (db.winWebUrl || DIRECT_DL_URLS["Windows 免安裝網頁版"] || "").trim();
+  const wwBox = document.getElementById("winWebUrlBox");
+  const wwLink = document.getElementById("winWebUrlLink");
+  if (wwBox && wwLink) {
+    const showBox = !!u && !isTargetMaint("Windows 免安裝網頁版") && !!wwUrl;
+    wwBox.classList.toggle("hidden", !showBox);
+    wwLink.href = wwUrl || "#";
+    wwLink.textContent = wwUrl;
+  }
 
   // Profile
   document.getElementById("profileGate").classList.toggle("hidden", !!u);
@@ -954,6 +972,7 @@ async function pullSiteConfig() {
       db.maintMac = !!d.maintMac;
       db.maintWinExe = !!d.maintWinExe;
       db.maintWinWeb = !!d.maintWinWeb;
+      if (typeof d.winWebUrl === "string" && d.winWebUrl.trim()) db.winWebUrl = d.winWebUrl.trim();
       saveStore();
     }
   } catch (e) {}
@@ -1066,11 +1085,17 @@ async function logout() {
 }
 
 // Download (with strict per-platform maintenance check)
+function copyWinWebUrl() {
+  if (isTargetMaint("Windows 免安裝網頁版")) { showToast("Windows 免安裝網頁版目前維護暫停中！"); return; }
+  const wwUrl = (db.winWebUrl || DIRECT_DL_URLS["Windows 免安裝網頁版"] || "").trim();
+  if (!wwUrl) return;
+  navigator.clipboard?.writeText(wwUrl).then(() => showToast("已複製 Windows 網頁版網址！")).catch(() => showToast(wwUrl));
+}
 async function triggerDownload(target) {
   const u = curUser();
   if (!u) { openAuthModal("login"); return; }
   if (isTargetMaint(target)) { showToast(target + " 目前維護暫停中！"); return; }
-  const url = DIRECT_DL_URLS[target];
+  const url = target === "Windows 免安裝網頁版" ? (db.winWebUrl || DIRECT_DL_URLS[target]) : DIRECT_DL_URLS[target];
   if (!url) return;
   const a = document.createElement("a");
   a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
@@ -1079,7 +1104,7 @@ async function triggerDownload(target) {
   db.downloads.unshift({ ts: Date.now(), time: nowStr(), email: u.email, nickname: u.nickname, target: `${target} (v1.0)` });
   saveStore();
   renderAll();
-  showToast(`已開始下載：${target}（v1.0）`);
+  showToast(target === "Windows 免安裝網頁版" ? `已開啟網址：${target}（v1.0）` : `已開始下載：${target}（v1.0）`);
   if (fbReady) {
     try {
       await fbDb.collection("downloads").add({ ts: Date.now(), time: nowStr(), email: u.email, nickname: u.nickname, target: `${target} (v1.0)` });
@@ -1235,6 +1260,8 @@ function renderAdmin() {
   document.getElementById("admMaintMac").value = db.maintMac ? "maint" : "open";
   document.getElementById("admMaintWinExe").value = db.maintWinExe ? "maint" : "open";
   document.getElementById("admMaintWinWeb").value = db.maintWinWeb ? "maint" : "open";
+  const admWw = document.getElementById("admWinWebUrl");
+  if (admWw) admWw.value = db.winWebUrl || DIRECT_DL_URLS["Windows 免安裝網頁版"] || "";
 
   document.getElementById("admUserTable").innerHTML = users.map(u => {
     const isGod = u.email === ADMIN_EMAIL;
@@ -1281,6 +1308,8 @@ async function saveAdminSiteSettings() {
   db.maintMac = document.getElementById("admMaintMac").value === "maint";
   db.maintWinExe = document.getElementById("admMaintWinExe").value === "maint";
   db.maintWinWeb = document.getElementById("admMaintWinWeb").value === "maint";
+  const admWw = document.getElementById("admWinWebUrl");
+  if (admWw && admWw.value.trim()) db.winWebUrl = admWw.value.trim();
   saveStore(); renderAll();
   if (fbReady) {
     try {
@@ -1288,7 +1317,8 @@ async function saveAdminSiteSettings() {
         announcement: db.announcement,
         maintMac: db.maintMac,
         maintWinExe: db.maintWinExe,
-        maintWinWeb: db.maintWinWeb
+        maintWinWeb: db.maintWinWeb,
+        winWebUrl: db.winWebUrl || DIRECT_DL_URLS["Windows 免安裝網頁版"]
       }, { merge: true });
       showToast("已套用並同步到全站雲端！");
     } catch (e) { showToast("已套用本機（雲端寫入失敗）"); }
