@@ -176,6 +176,20 @@
   .mt-2 { margin-top: 16px; }
   .flex-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .space-between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+  .chat-grid { display: grid; grid-template-columns: 280px 1fr; gap: 16px; }
+  @media (max-width: 780px) { .chat-grid { grid-template-columns: 1fr; } }
+  .chat-user-item { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; margin-bottom: 8px; transition: border-color .15s; }
+  .chat-user-item:hover, .chat-user-item.active { border-color: var(--primary); }
+  .chat-user-item.official { border-color: #d97706; }
+  .chat-msgs { height: 340px; overflow-y: auto; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); display: flex; flex-direction: column; gap: 8px; }
+  .chat-bubble { max-width: 76%; padding: 8px 12px; border-radius: 12px; font-size: 13.5px; line-height: 1.5; word-break: break-word; }
+  .chat-bubble.me { align-self: flex-end; background: var(--primary); color: #fff; }
+  .chat-bubble.other { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+  .chat-meta { font-size: 11px; opacity: 0.72; margin-top: 3px; }
+  .notif-item { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); margin-bottom: 10px; }
+  .notif-item.unread { border-color: var(--primary); }
+
 </style>
 </head>
 <body>
@@ -192,7 +206,8 @@
     <nav id="mainNav">
       <button class="nav-btn active" data-page="home" onclick="goPage('home')">首頁</button>
       <button class="nav-btn" data-page="download" onclick="goPage('download')">下載中心</button>
-      <button class="nav-btn" data-page="profile" onclick="goPage('profile')">個人檔案</button>
+      <button class="nav-btn" id="navProfileBtn" data-page="profile" onclick="goPage('profile')">個人檔案</button>
+      <button class="nav-btn" data-page="chat" onclick="goPage('chat')">聊天室</button>
       <button class="nav-btn" data-page="pet" onclick="goPage('pet')">寵物設置</button>
       <button class="nav-btn" data-page="tutorial" onclick="goPage('tutorial')">新手教學</button>
       <button class="nav-btn" data-page="changelog" onclick="goPage('changelog')">更新日誌</button>
@@ -325,7 +340,47 @@
       </div>
       <div class="flex-row">
         <button class="btn btn-primary" onclick="saveProfileInfo()">儲存個人檔案</button>
-        <button class="btn btn-danger" onclick="logout()">登出／切換帳號</button>
+        <button class="btn" onclick="logout()">登出／切換帳號</button>
+        <button class="btn btn-danger" id="btnDeleteAccount" onclick="deleteMyAccount()">註銷帳號</button>
+      </div>
+    </div>
+    <div id="profileNotifCard" class="card hidden" style="max-width:760px; margin-top:18px;">
+      <div class="space-between" style="margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+        <h3 style="margin:0;">通知中心（官方總通知／個人通知）</h3>
+        <button class="btn btn-sm" onclick="markAllNotifsRead()">全部標為已讀</button>
+      </div>
+      <div id="profileNotifList"><p style="color:var(--muted); font-size:13.5px;">目前沒有通知。</p></div>
+    </div>
+  </section>
+
+  <!-- 聊天室 -->
+  <section id="page-chat" class="page">
+    <h2 class="sec-title">聊天室</h2>
+    <p class="sec-sub">輸入對方名字（暱稱）搜尋會員即可一對一聊天；所有會員名字皆不重複，也可直接私訊官方帳號。</p>
+    <div id="chatGate" class="card hidden">
+      <p>請先登入並完成信箱驗證才能使用聊天室。</p>
+      <button class="btn btn-primary mt-1" onclick="openAuthModal('login')">前往登入</button>
+    </div>
+    <div id="chatContent" class="hidden">
+      <div class="chat-grid">
+        <div class="card" style="padding:16px;">
+          <div class="field" style="margin-bottom:10px;">
+            <label>搜尋會員名字或 Email</label>
+            <input id="chatSearchInput" class="input" placeholder="輸入對方名字搜尋..." oninput="renderChatUsers()">
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">點擊對象開始私訊</div>
+          <div id="chatUserList" style="max-height:380px; overflow-y:auto;"></div>
+        </div>
+        <div class="card" style="padding:16px; display:flex; flex-direction:column;">
+          <div id="chatHeader" style="font-weight:700; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--border);">請先從左側選擇官方帳號或會員</div>
+          <div id="chatMessages" class="chat-msgs">
+            <div style="color:var(--muted); font-size:13px; text-align:center; margin:auto;">選擇對象後即可查看與傳送訊息</div>
+          </div>
+          <div class="flex-row" style="margin-top:10px; flex-wrap:nowrap;">
+            <input id="chatMsgInput" class="input" placeholder="輸入訊息，按 Enter 傳送..." disabled onkeydown="if(event.key==='Enter'){sendChatMessage();}">
+            <button id="chatSendBtn" class="btn btn-primary" disabled onclick="sendChatMessage()" style="white-space:nowrap;">傳送</button>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -393,6 +448,32 @@
       <div class="mt-2">
         <button class="btn btn-primary" onclick="openTutorialModal()">開啟互動教學視窗（可跳過）</button>
       </div>
+    </div>
+    <div class="card" style="margin-top:18px;">
+      <div class="space-between" style="flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0;">自訂角色圖片詳細資訊（可複製）</h3>
+          <p style="font-size:12.5px; color:var(--muted); margin:4px 0 0;">全部圖片建議使用「透明背景 PNG（已去背）」、角色置中、人物高度約 600–800 px，每張圖大小建議在 2 MB 以內。</p>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="copyAllImageSpecs()">複製全部圖片規格</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>檔案名稱</th><th>動作／表情用途</th><th>規格要求</th><th>操作</th></tr>
+          </thead>
+          <tbody id="tutImageSpecBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px;">
+      <h3 style="margin-top:0;">Gemini API Key 申請與使用教學（選填）</h3>
+      <p style="font-size:13px; color:var(--muted); margin:4px 0 12px;">如果想讓桌面小寵物用 AI 聊天回答問題，才需要設定 Gemini API Key（不使用聊天功能可完全略過）。</p>
+      <div class="faq-item"><div class="faq-q">步驟 1：前往 Google AI Studio</div><div class="faq-a">打開 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">aistudio.google.com/apikey</a>，登入你的 Google 帳號。</div></div>
+      <div class="faq-item"><div class="faq-q">步驟 2：建立免費 API Key</div><div class="faq-a">點擊「Create API key」產生一組以 <code>AIza</code> 開頭的字串，按複製（請妥善保管）。</div></div>
+      <div class="faq-item"><div class="faq-q">步驟 3：貼進桌面 App 的角色設定</div><div class="faq-a">在桌面小寵物上按右鍵 →「角色設定（圖片／個性／AI 大腦）」→ 找到 Gemini API Key 欄位貼上並儲存，即可開始 AI 對話。</div></div>
+      <div class="faq-item"><div class="faq-q">安全提醒</div><div class="faq-a">不要把你的 API Key 貼到公開網頁、聊天室或截圖分享給陌生人，避免被別人拿去消耗免費額度。</div></div>
     </div>
   </section>
 
@@ -523,7 +604,39 @@
     </div>
 
     <div class="card" style="margin-bottom:18px;">
-      <h3>👥 會員管理（權限／封鎖）</h3>
+      <h3>📣 發送通知（官方總通知／個人通知）</h3>
+      <div class="grid-2 mt-1">
+        <div class="field">
+          <label>通知類型</label>
+          <select id="admNotifScope" onchange="toggleAdmNotifTarget()">
+            <option value="all">官方總通知（所有會員）</option>
+            <option value="user">個人通知（指定 Email）</option>
+          </select>
+        </div>
+        <div class="field hidden" id="admNotifTargetWrap">
+          <label>對象會員 Email</label>
+          <input id="admNotifTarget" class="input" list="admUserEmailList" placeholder="例如：user@gmail.com">
+          <datalist id="admUserEmailList"></datalist>
+        </div>
+      </div>
+      <div class="field">
+        <label>通知內容</label>
+        <input id="admNotifText" class="input" placeholder="輸入要通知的內容...">
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="sendAdminNotification()">發送通知</button>
+      <div class="table-wrap mt-2">
+        <table>
+          <thead><tr><th>時間</th><th>類型</th><th>對象</th><th>內容</th><th>操作</th></tr></thead>
+          <tbody id="admNotifTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px;">
+      <div class="space-between" style="flex-wrap:wrap; gap:10px;">
+        <h3 style="margin:0;">👥 會員管理（權限／封鎖）</h3>
+        <input id="admUserSearch" class="input" style="max-width:260px;" placeholder="搜尋 Email、暱稱、系統..." oninput="renderAdmin()">
+      </div>
       <div class="table-wrap mt-1">
         <table>
           <thead>
@@ -535,7 +648,10 @@
     </div>
 
     <div class="card" style="margin-bottom:18px;">
-      <h3>📥 下載紀錄清單</h3>
+      <div class="space-between" style="flex-wrap:wrap; gap:10px;">
+        <h3 style="margin:0;">📥 下載紀錄清單</h3>
+        <input id="admDlSearch" class="input" style="max-width:260px;" placeholder="搜尋 Email、暱稱、版本..." oninput="renderAdmin()">
+      </div>
       <div class="table-wrap mt-1">
         <table>
           <thead>
@@ -547,8 +663,9 @@
     </div>
 
     <div class="card">
-      <div class="space-between">
-        <h3>📬 改進信箱收件匣（待處理：<span id="admFbPending">0</span> 則）</h3>
+      <div class="space-between" style="flex-wrap:wrap; gap:10px;">
+        <h3 style="margin:0;">📬 改進信箱收件匣（待處理：<span id="admFbPending">0</span> 則）</h3>
+        <input id="admFbSearch" class="input" style="max-width:260px;" placeholder="搜尋來源、標題、內容..." oninput="renderAdmin()">
       </div>
       <div class="table-wrap mt-1">
         <table>
@@ -758,7 +875,6 @@ function goPage(page) {
 
 function roleTag(r) {
   if (r === "god") return `<span class="tag tag-god">最高管理者（上帝）</span>`;
-  if (r === "mod") return `<span class="tag tag-mod">副管理員</span>`;
   if (r === "tester") return `<span class="tag tag-ok">測試員</span>`;
   return `<span class="tag tag-mem">一般會員</span>`;
 }
@@ -805,6 +921,16 @@ function renderAll() {
   // Profile
   document.getElementById("profileGate").classList.toggle("hidden", !!u);
   document.getElementById("profileContent").classList.toggle("hidden", !u);
+  const pnCard = document.getElementById("profileNotifCard");
+  if (pnCard) pnCard.classList.toggle("hidden", !u);
+  const delBtn = document.getElementById("btnDeleteAccount");
+  if (delBtn) delBtn.classList.toggle("hidden", !u || u.email === ADMIN_EMAIL);
+  const cGate = document.getElementById("chatGate");
+  const cCont = document.getElementById("chatContent");
+  if (cGate && cCont) { cGate.classList.toggle("hidden", !!u); cCont.classList.toggle("hidden", !u); }
+  renderTutImageSpecs();
+  renderNotifications();
+  if (u) { startNotifListener(); publishMyDirectory(); pullDirectory(); }
   if (u) {
     document.getElementById("profEmail").value = u.email;
     document.getElementById("profNick").value = u.nickname || "";
@@ -823,7 +949,7 @@ function renderAll() {
   if (u) renderPetForm(u);
 
   renderFeedback();
-  if (isAdmin()) renderAdmin();
+  if (isAdmin()) { renderAdmin(); renderAdminNotifs(); }
 }
 
 // Theme
@@ -1218,24 +1344,30 @@ function renderAdmin() {
   document.getElementById("admMaintMac").value = db.maintMac ? "maint" : "open";
   document.getElementById("admMaintWinExe").value = db.maintWinExe ? "maint" : "open";
 
-  document.getElementById("admUserTable").innerHTML = users.map(u => {
+  const uq = (document.getElementById("admUserSearch")?.value || "").trim().toLowerCase();
+  const fUsers = users.filter(u => !uq || `${u.email} ${u.nickname} ${u.os} ${u.banned ? "已封鎖" : "正常"} ${u.role}`.toLowerCase().includes(uq));
+  document.getElementById("admUserTable").innerHTML = fUsers.length ? fUsers.map(u => {
     const isGod = u.email === ADMIN_EMAIL;
     return `<tr>
       <td>${escapeHtml(u.email)}</td><td>${escapeHtml(u.nickname)}</td><td>${escapeHtml(u.os)}</td>
-      <td>${isGod ? roleTag("god") : `<select style="width:auto; padding:4px 8px; font-size:12px;" onchange="setUserRole('${u.email}', this.value)"><option value="member" ${u.role==='member'?'selected':''}>一般會員</option><option value="tester" ${u.role==='tester'?'selected':''}>測試員</option><option value="mod" ${u.role==='mod'?'selected':''}>副管理員</option></select>`}</td>
+      <td>${isGod ? roleTag("god") : `<select style="width:auto; padding:4px 8px; font-size:12px;" onchange="setUserRole('${u.email}', this.value)"><option value="member" ${u.role!=='tester'?'selected':''}>一般會員</option><option value="tester" ${u.role==='tester'?'selected':''}>測試員</option></select>`}</td>
       <td>${u.banned ? '<span class="tag tag-bad">已封鎖</span>' : '<span class="tag tag-ok">正常</span>'}</td>
       <td>${u.downloads || 0}</td>
       <td>${isGod ? '—' : `<button class="btn btn-danger btn-sm" onclick="toggleBan('${u.email}')">${u.banned ? '解封' : '封鎖'}</button>`}</td>
     </tr>`;
-  }).join("");
+  }).join("") : `<tr><td colspan="7" style="color:var(--muted); text-align:center;">找不到符合的會員</td></tr>`;
 
-  document.getElementById("admDlTable").innerHTML = db.downloads.length
-    ? db.downloads.map(d => `<tr><td>${escapeHtml(d.time)}</td><td>${escapeHtml(d.email)}</td><td>${escapeHtml(d.nickname)}</td><td>${escapeHtml(d.target)}</td></tr>`).join("")
-    : `<tr><td colspan="4" style="color:var(--muted); text-align:center;">尚無下載紀錄</td></tr>`;
+  const dq = (document.getElementById("admDlSearch")?.value || "").trim().toLowerCase();
+  const fDls = db.downloads.filter(d => !dq || `${d.time} ${d.email} ${d.nickname} ${d.target}`.toLowerCase().includes(dq));
+  document.getElementById("admDlTable").innerHTML = fDls.length
+    ? fDls.map(d => `<tr><td>${escapeHtml(d.time)}</td><td>${escapeHtml(d.email)}</td><td>${escapeHtml(d.nickname)}</td><td>${escapeHtml(d.target)}</td></tr>`).join("")
+    : `<tr><td colspan="4" style="color:var(--muted); text-align:center;">${dq ? "找不到符合的下載紀錄" : "尚無下載紀錄"}</td></tr>`;
 
   const fbs = db.feedbacks || [];
   document.getElementById("admFbPending").textContent = fbs.filter(x => x.status !== "已完成").length;
-  document.getElementById("admFbTable").innerHTML = fbs.length ? fbs.map(f => `
+  const fq = (document.getElementById("admFbSearch")?.value || "").trim().toLowerCase();
+  const fFbs = fbs.filter(f => !fq || `${f.time} ${f.category} ${f.nickname} ${f.email} ${f.title} ${f.body} ${f.status}`.toLowerCase().includes(fq));
+  document.getElementById("admFbTable").innerHTML = fFbs.length ? fFbs.map(f => `
     <tr>
       <td>${escapeHtml(f.time)}</td>
       <td><span class="tag tag-mod">${escapeHtml(f.category)}</span></td>
@@ -1244,7 +1376,7 @@ function renderAdmin() {
       <td><select style="width:auto; padding:4px 8px; font-size:12px;" onchange="setFeedbackStatus('${f.id}', this.value)"><option value="待處理" ${f.status==='待處理'?'selected':''}>待處理</option><option value="處理中" ${f.status==='處理中'?'selected':''}>處理中</option><option value="已完成" ${f.status==='已完成'?'selected':''}>已完成</option></select></td>
       <td><button class="btn btn-danger btn-sm" onclick="deleteFeedback('${f.id}')">刪除</button></td>
     </tr>
-  `).join("") : `<tr><td colspan="6" style="color:var(--muted); text-align:center;">目前還沒有收到改進建議</td></tr>`;
+  `).join("") : `<tr><td colspan="6" style="color:var(--muted); text-align:center;">${fq ? "找不到符合的改進建議" : "目前還沒有收到改進建議"}</td></tr>`;
 }
 
 async function setUserRole(em, role) {
@@ -1304,6 +1436,269 @@ if (fbReady) {
     if (user) { await syncUserFromCloud(user); }
   });
 }
+
+// --- 新手教學：圖片詳細規格表（可複製） ---
+const IMAGE_SPECS = [
+  { file: "chibi_clingy.png", role: "待機／撒嬌（主圖，必填）", spec: "透明背景 PNG、建議 600x800px、人物置中" },
+  { file: "chibi_clingy_blink.png", role: "待機眨眼（選填）", spec: "與主圖相同尺寸與位置，只閉眼" },
+  { file: "chibi_wave.png", role: "揮手打招呼（必填）", spec: "透明背景 PNG、建議 600x800px" },
+  { file: "chibi_wave_2.png", role: "揮手第 2 格（選填）", spec: "與揮手第 1 格相同尺寸，手臂微擺" },
+  { file: "chibi_walk.png", role: "走路第 1 格（必填）", spec: "透明背景 PNG、建議 600x800px" },
+  { file: "chibi_walk_2.png", role: "走路第 2 格（選填）", spec: "與走路第 1 格相同尺寸，跨出另一腳" },
+  { file: "chibi_pout.png", role: "耍脾氣／生氣（必填）", spec: "透明背景 PNG、建議 600x800px" },
+  { file: "chibi_wronged.png", role: "委屈（必填）", spec: "透明背景 PNG、建議 600x800px" },
+  { file: "chibi_crying.png", role: "哭喪／難過（必填）", spec: "透明背景 PNG、建議 600x800px" },
+  { file: "chibi_sleep.png", role: "睡覺（必填）", spec: "透明背景 PNG、建議 600x800px" },
+];
+function renderTutImageSpecs() {
+  const body = document.getElementById("tutImageSpecBody");
+  if (!body) return;
+  body.innerHTML = IMAGE_SPECS.map(s =>
+    `<tr><td><code>${escapeHtml(s.file)}</code></td><td>${escapeHtml(s.role)}</td><td>${escapeHtml(s.spec)}</td><td><button class="btn btn-sm" onclick="copyText('${s.file}', '已複製檔名：${s.file}')">複製</button></td></tr>`
+  ).join("");
+}
+function copyText(txt, okMsg) {
+  navigator.clipboard?.writeText(txt).then(() => showToast(okMsg)).catch(() => showToast(txt));
+}
+function copyAllImageSpecs() {
+  const txt = "靈狼自訂角色圖片規格清單（全部建議透明背景 PNG、人物置中、約 600x800px）\n" +
+    IMAGE_SPECS.map((s, i) => `${i+1}. ${s.file} — ${s.role}（${s.spec}）`).join("\n");
+  copyText(txt, "已複製全部 10 張圖片規格！");
+}
+
+// --- 註銷帳號 ---
+async function deleteMyAccount() {
+  const u = curUser();
+  if (!u) return;
+  if (u.email === ADMIN_EMAIL) { showToast("最高管理員帳號無法自行註銷"); return; }
+  if (!confirm(`確定要註銷帳號「${u.email}」嗎？\n帳號資料將被刪除且無法復原。`)) return;
+  if (!confirm("再次確認：真的要永久註銷這個帳號嗎？")) return;
+  const em = u.email;
+  try {
+    if (fbReady) {
+      try { await fbDb.collection("users").doc(em).delete(); } catch (_) {}
+      try { await fbDb.collection("directory").doc(em.toLowerCase()).delete(); } catch (_) {}
+      if (fbAuth && fbAuth.currentUser) {
+        await fbAuth.currentUser.delete();
+      }
+    }
+    delete db.users[em];
+    db.currentEmail = "";
+    saveStore();
+    renderAll();
+    goPage("home");
+    showToast("帳號已成功註銷");
+  } catch (e) {
+    if (e && e.code === "auth/requires-recent-login") {
+      showToast("基於安全考量，請先登出並重新登入後，再按一次註銷帳號。");
+    } else {
+      showToast("註銷失敗：" + (e.message || e));
+    }
+  }
+}
+
+// --- 通知中心（官方總通知 + 個人通知） ---
+let cloudNotifs = [];
+let unsubNotifs = null;
+function getNotifReadKey() { const u = curUser(); return u ? "linglang_read_notifs_" + u.email : ""; }
+function getReadNotifIds() {
+  try { return JSON.parse(localStorage.getItem(getNotifReadKey()) || "[]"); } catch (_) { return []; }
+}
+function saveReadNotifIds(arr) {
+  const k = getNotifReadKey();
+  if (k) localStorage.setItem(k, JSON.stringify(arr));
+}
+function startNotifListener() {
+  if (!fbReady || unsubNotifs) return;
+  try {
+    unsubNotifs = fbDb.collection("notifications").orderBy("ts", "desc").limit(60).onSnapshot(snap => {
+      cloudNotifs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderNotifications();
+      if (isAdmin()) renderAdminNotifs();
+    }, () => {});
+  } catch (_) {}
+}
+function myNotifications() {
+  const u = curUser();
+  if (!u) return [];
+  return (cloudNotifs || []).filter(n => n.scope === "all" || (n.scope === "user" && (n.targetEmail || "").toLowerCase() === u.email.toLowerCase()));
+}
+function renderNotifications() {
+  const u = curUser();
+  const listEl = document.getElementById("profileNotifList");
+  const navBtn = document.getElementById("navProfileBtn");
+  const list = myNotifications();
+  const readIds = new Set(getReadNotifIds());
+  const unread = list.filter(n => !readIds.has(n.id)).length;
+  if (navBtn) navBtn.textContent = unread > 0 && u ? `個人檔案 (${unread})` : "個人檔案";
+  if (!listEl) return;
+  if (!u || list.length === 0) {
+    listEl.innerHTML = `<p style="color:var(--muted); font-size:13.5px;">目前沒有通知。</p>`;
+    return;
+  }
+  listEl.innerHTML = list.map(n => {
+    const isUnread = !readIds.has(n.id);
+    const label = n.scope === "all" ? '<span class="tag tag-ok">官方總通知</span>' : '<span class="tag tag-mem">個人通知</span>';
+    return `<div class="notif-item ${isUnread ? 'unread' : ''}">
+      <div class="space-between" style="margin-bottom:4px;">${label}<span style="font-size:11.5px; color:var(--muted);">${escapeHtml(n.time || "")}</span></div>
+      <div style="font-size:13.5px; line-height:1.5;">${escapeHtml(n.text || "")}</div>
+    </div>`;
+  }).join("");
+}
+function markAllNotifsRead() {
+  const ids = myNotifications().map(n => n.id);
+  saveReadNotifIds(ids);
+  renderNotifications();
+  showToast("已將全部通知標為已讀");
+}
+function toggleAdmNotifTarget() {
+  const scope = document.getElementById("admNotifScope").value;
+  document.getElementById("admNotifTargetWrap").classList.toggle("hidden", scope !== "user");
+}
+async function sendAdminNotification() {
+  if (!isAdmin()) return;
+  const scope = document.getElementById("admNotifScope").value;
+  const targetEmail = (document.getElementById("admNotifTarget").value || "").trim().toLowerCase();
+  const text = (document.getElementById("admNotifText").value || "").trim();
+  if (!text) { showToast("請輸入通知內容"); return; }
+  if (scope === "user" && !targetEmail) { showToast("請輸入對象會員 Email"); return; }
+  const payload = { ts: Date.now(), time: nowStr(), scope, targetEmail: scope === "user" ? targetEmail : "", text };
+  if (fbReady) {
+    try {
+      await fbDb.collection("notifications").add(payload);
+      document.getElementById("admNotifText").value = "";
+      showToast("通知已發送並同步到全站！");
+    } catch (e) { showToast("發送失敗：" + (e.message || e)); }
+  } else {
+    cloudNotifs.unshift({ id: "local_" + Date.now(), ...payload });
+    document.getElementById("admNotifText").value = "";
+    renderNotifications(); renderAdminNotifs();
+    showToast("已發送本機通知");
+  }
+}
+function renderAdminNotifs() {
+  const body = document.getElementById("admNotifTable");
+  if (!body) return;
+  const dl = document.getElementById("admUserEmailList");
+  if (dl) dl.innerHTML = Object.keys(db.users || {}).map(em => `<option value="${escapeHtml(em)}"></option>`).join("");
+  body.innerHTML = (cloudNotifs || []).map(n =>
+    `<tr><td>${escapeHtml(n.time || "")}</td><td>${n.scope === "all" ? "官方總通知" : "個人通知"}</td><td>${n.scope === "all" ? "全員" : escapeHtml(n.targetEmail || "")}</td><td>${escapeHtml(n.text || "")}</td><td><button class="btn btn-sm btn-danger" onclick="deleteAdminNotif('${n.id}')">刪除</button></td></tr>`
+  ).join("") || '<tr><td colspan="5" style="color:var(--muted);">目前尚無通知紀錄</td></tr>';
+}
+async function deleteAdminNotif(id) {
+  if (!isAdmin()) return;
+  if (fbReady && !id.startsWith("local_")) {
+    try { await fbDb.collection("notifications").doc(id).delete(); showToast("已刪除通知"); } catch (e) { showToast("刪除失敗"); }
+  } else {
+    cloudNotifs = cloudNotifs.filter(n => n.id !== id);
+    renderNotifications(); renderAdminNotifs();
+  }
+}
+
+// --- 聊天室（置頂官方帳號 + 不重複名字搜尋 + 一對一即時聊天） ---
+let dirUsers = [];
+let activeChatEmail = "";
+let unsubChatMsgs = null;
+let chatMsgs = [];
+async function publishMyDirectory() {
+  const u = curUser();
+  if (!fbReady || !u) return;
+  try {
+    await fbDb.collection("directory").doc(u.email.toLowerCase()).set({
+      email: u.email.toLowerCase(),
+      nickname: u.nickname || u.email.split("@")[0],
+      role: u.role || "member"
+    }, { merge: true });
+  } catch (_) {}
+}
+async function pullDirectory() {
+  if (!fbReady) return;
+  try {
+    const snap = await fbDb.collection("directory").get();
+    dirUsers = snap.docs.map(d => d.data()).filter(x => x && x.email);
+    renderChatUsers();
+  } catch (_) {}
+}
+function getChatId(a, b) {
+  return [a.toLowerCase(), b.toLowerCase()].sort().join("__");
+}
+function renderChatUsers() {
+  const u = curUser();
+  const listEl = document.getElementById("chatUserList");
+  if (!listEl || !u) return;
+  const q = (document.getElementById("chatSearchInput")?.value || "").trim().toLowerCase();
+  let itemsHtml = "";
+  if (u.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+    const matchOfficial = !q || "官方帳號".includes(q) || "管理員".includes(q) || ADMIN_EMAIL.toLowerCase().includes(q);
+    if (matchOfficial) {
+      itemsHtml += `<div class="chat-user-item official ${activeChatEmail === ADMIN_EMAIL ? 'active' : ''}" onclick="openChatWith('${ADMIN_EMAIL}', '官方帳號（靈狼管理員）')">
+        <div style="font-weight:700; font-size:13.5px;">官方帳號（私訊我）</div>
+        <div style="font-size:11.5px; color:var(--muted);">靈狼最高管理者</div>
+      </div>`;
+    }
+  }
+  const others = (dirUsers || []).filter(x => x.email.toLowerCase() !== u.email.toLowerCase() && x.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase());
+  const filtered = others.filter(x => !q || (x.nickname || "").toLowerCase().includes(q) || x.email.toLowerCase().includes(q));
+  itemsHtml += filtered.map(x =>
+    `<div class="chat-user-item ${activeChatEmail === x.email ? 'active' : ''}" onclick="openChatWith('${escapeHtml(x.email)}', '${escapeHtml(x.nickname || x.email)}')">
+      <div style="font-weight:600; font-size:13.5px;">${escapeHtml(x.nickname || x.email)}</div>
+      <div style="font-size:11.5px; color:var(--muted);">${escapeHtml(x.email)}</div>
+    </div>`
+  ).join("");
+  listEl.innerHTML = itemsHtml || `<p style="color:var(--muted); font-size:13px;">找不到符合的會員</p>`;
+}
+function openChatWith(email, nick) {
+  const u = curUser();
+  if (!u) return;
+  activeChatEmail = email;
+  document.getElementById("chatHeader").textContent = `與「${nick}」對話中`;
+  document.getElementById("chatMsgInput").disabled = false;
+  document.getElementById("chatSendBtn").disabled = false;
+  renderChatUsers();
+  if (unsubChatMsgs) { unsubChatMsgs(); unsubChatMsgs = null; }
+  const chatId = getChatId(u.email, email);
+  if (fbReady) {
+    unsubChatMsgs = fbDb.collection("chats").doc(chatId).collection("messages").orderBy("ts", "asc").limit(100).onSnapshot(snap => {
+      chatMsgs = snap.docs.map(d => d.data());
+      renderChatMessages();
+    }, () => {
+      document.getElementById("chatMessages").innerHTML = `<div style="color:var(--danger); font-size:13px; text-align:center; margin:auto;">讀取失敗，請確認已更新 Firebase 安全規則。</div>`;
+    });
+  }
+}
+function renderChatMessages() {
+  const u = curUser();
+  const box = document.getElementById("chatMessages");
+  if (!box || !u) return;
+  if (chatMsgs.length === 0) {
+    box.innerHTML = `<div style="color:var(--muted); font-size:13px; text-align:center; margin:auto;">還沒有訊息，打個招呼吧！</div>`;
+    return;
+  }
+  box.innerHTML = chatMsgs.map(m => {
+    const mine = (m.senderEmail || "").toLowerCase() === u.email.toLowerCase();
+    return `<div class="chat-bubble ${mine ? 'me' : 'other'}">
+      <div>${escapeHtml(m.text || "")}</div>
+      <div class="chat-meta">${mine ? "我" : escapeHtml(m.senderNick || m.senderEmail || "")} · ${escapeHtml(m.time || "")}</div>
+    </div>`;
+  }).join("");
+  box.scrollTop = box.scrollHeight;
+}
+async function sendChatMessage() {
+  const u = curUser();
+  if (!u || !activeChatEmail) return;
+  const inp = document.getElementById("chatMsgInput");
+  const text = (inp.value || "").trim();
+  if (!text) return;
+  inp.value = "";
+  const chatId = getChatId(u.email, activeChatEmail);
+  const payload = { ts: Date.now(), time: nowStr(), senderEmail: u.email.toLowerCase(), senderNick: u.nickname || u.email.split("@")[0], text };
+  if (fbReady) {
+    try {
+      await fbDb.collection("chats").doc(chatId).collection("messages").add(payload);
+    } catch (e) { showToast("傳送失敗，請確認已更新 Firebase 規則"); }
+  }
+}
+
 </script>
 </body>
 </html>
