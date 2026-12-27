@@ -387,6 +387,7 @@
       </div>
       <div class="flex-row">
         <button class="btn btn-primary" onclick="saveProfileInfo()">儲存個人檔案</button>
+        <button class="btn" onclick="sendProfilePasswordSetup()">設定桌面 App 密碼</button>
         <button class="btn" onclick="logout()">登出／切換帳號</button>
         <button class="btn btn-danger" id="btnDeleteAccount" onclick="deleteMyAccount()">註銷帳號</button>
       </div>
@@ -1917,6 +1918,18 @@ function watchChatUnreads() {
         }, () => {});
     } catch (_) {}
   });
+}
+
+
+async function sendProfilePasswordSetup() {
+  const u = curUser();
+  if (!u || !fbReady || !fbAuth) { showToast("雲端尚未連線，請稍後再試"); return; }
+  try {
+    await fbAuth.sendPasswordResetEmail(u.email);
+    showToast("已寄出「設定／重設密碼信」至 " + u.email + "！點信中連結設好密碼，就能用它登入桌面 App 同步雲端囉！");
+  } catch (e) {
+    showToast("寄送失敗：" + (e.message || e));
+  }
 }
 
 </script>
