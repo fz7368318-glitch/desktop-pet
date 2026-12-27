@@ -226,7 +226,7 @@
     </div>
 
     <div class="auth-area">
-      <button class="btn btn-sm" data-page="chat" onclick="goPage('chat')">聊天室</button>
+      <button class="btn btn-sm" id="navChatBtn" data-page="chat" onclick="goPage('chat')">聊天室</button>
       <div class="auth-area" id="authArea"></div>
       <button class="btn btn-sm" id="themeToggleBtn" onclick="toggleTheme()">深色</button>
       <button class="btn btn-primary btn-sm" id="menuToggleBtn" onclick="toggleDrawer()">選單</button>
@@ -546,6 +546,9 @@
       <div class="faq-item"><div class="faq-q">Q：Mac 第一次打開跳出「Apple 無法檢查是否包含惡意軟體」怎麼辦？</div><div class="faq-a">請先將 UniversalPet 拖進「應用程式（Applications）」資料夾（不要直接在 .dmg 內雙擊），再對著它按右鍵選擇「打開」，或在終端機輸入 xattr -cr /Applications/UniversalPet.app。</div></div>
       <div class="faq-item"><div class="faq-q">Q：用 Email 註冊後沒收到驗證信怎麼辦？</div><div class="faq-a">請先查看 Gmail 的「垃圾郵件」或搜尋 noreply@desktop-pet-18020.firebaseapp.com；登入視窗也提供「重新寄送驗證信」按鈕。</div></div>
       <div class="faq-item"><div class="faq-q">Q：一定要填 Gemini API Key 嗎？</div><div class="faq-a">不用，API Key 為選填，不填也能正常使用桌面互動與展示動畫。</div></div>
+      <div class="faq-item"><div class="faq-q">Q：聊天室名字可以重複嗎？怎麼聯絡管理員？</div><div class="faq-a">為了方便搜尋，所有會員的名字（暱稱）皆不能重複，也不能使用「官方帳號」。打開上方「聊天室」，左側最上方固定置頂「官方帳號（私訊我）」，點擊就能直接私訊管理員。</div></div>
+      <div class="faq-item"><div class="faq-q">Q：個人通知與官方總通知要去哪裡看？</div><div class="faq-a">登入後回到「首頁」，往下滑就能看到「通知中心」。有未讀通知時，右側選單的「首頁」旁會顯示未讀數量。</div></div>
+      <div class="faq-item"><div class="faq-q">Q：怎麼註銷帳號？</div><div class="faq-a">點右上角「選單」→「設定」→「個人檔案」，拉到最下方點紅色的「註銷帳號」並完成兩次確認即可（最高管理者帳號不可自行註銷以防誤刪）。</div></div>
     </div>
   </section>
 
@@ -639,6 +642,10 @@
             <option value="maint">維護中（暫停下載）</option>
           </select>
         </div>
+      </div>
+      <div class="field" style="max-width:260px; margin-bottom:12px;">
+        <label>桌面 App 最新版本（雲端更新提示）</label>
+        <input id="admLatestAppVer" class="input" placeholder="例如：v1.0">
       </div>
       <button class="btn btn-primary btn-sm" onclick="saveAdminSiteSettings()">💾 套用並同步到全站雲端</button>
     </div>
@@ -757,7 +764,7 @@
         </select>
       </div>
       <div class="field">
-        <label>密碼 <span class="req-tag">* 必填</span></label>
+        <div class="space-between"><label style="margin:0;">密碼 <span class="req-tag">* 必填</span></label><button type="button" id="btnForgotPass" onclick="sendPasswordReset()" style="background:none; border:none; color:var(--accent); font-size:12px; cursor:pointer; padding:0;">忘記密碼？</button></div>
         <input id="authPass" class="input" type="password" placeholder="至少 6 個字元">
       </div>
       <div style="font-size:11.5px; color:var(--muted); margin-bottom:10px;">登入即表示同意僅將 Email、暱稱與下載紀錄用於帳號設定與後台統計。</div>
@@ -867,6 +874,7 @@ function defaultStore() {
     announcement: "靈狼 v1.0（第一版本）正式上線。",
     maintMac: false,
     maintWinExe: false,
+    latestAppVersion: "v1.0",
     users: {},
     downloads: [],
     feedbacks: []
@@ -1101,6 +1109,7 @@ async function pullSiteConfig() {
       const d = cfg.data();
       if (typeof d.announcement === "string") db.announcement = d.announcement;
       db.maintMac = !!d.maintMac;
+      if (typeof d.latestAppVersion === "string" && d.latestAppVersion.trim()) db.latestAppVersion = d.latestAppVersion.trim();
       db.maintWinExe = !!d.maintWinExe;
       saveStore();
     }
@@ -1382,6 +1391,7 @@ function renderAdmin() {
   document.getElementById("admAnnInput").value = db.announcement || "";
   document.getElementById("admMaintMac").value = db.maintMac ? "maint" : "open";
   document.getElementById("admMaintWinExe").value = db.maintWinExe ? "maint" : "open";
+  const verEl = document.getElementById("admLatestAppVer"); if (verEl) verEl.value = db.latestAppVersion || "v1.0";
 
   const uq = (document.getElementById("admUserSearch")?.value || "").trim().toLowerCase();
   const fUsers = users.filter(u => !uq || `${u.email} ${u.nickname} ${u.os} ${u.banned ? "已封鎖" : "正常"} ${u.role}`.toLowerCase().includes(uq));
@@ -1413,7 +1423,13 @@ function renderAdmin() {
       <td>${escapeHtml(f.nickname)}<br><span style="font-size:11px; color:var(--muted);">${escapeHtml(f.email)}</span></td>
       <td style="white-space:normal; min-width:220px;"><strong>${escapeHtml(f.title)}</strong><div style="font-size:12px; color:var(--muted);">${escapeHtml(f.body)}</div></td>
       <td><select style="width:auto; padding:4px 8px; font-size:12px;" onchange="setFeedbackStatus('${f.id}', this.value)"><option value="待處理" ${f.status==='待處理'?'selected':''}>待處理</option><option value="處理中" ${f.status==='處理中'?'selected':''}>處理中</option><option value="已完成" ${f.status==='已完成'?'selected':''}>已完成</option></select></td>
-      <td><button class="btn btn-danger btn-sm" onclick="deleteFeedback('${f.id}')">刪除</button></td>
+      <td style="min-width:190px; white-space:normal;">
+        <input id="fbReply_${f.id}" class="input" style="padding:4px 8px; font-size:12px; margin-bottom:4px;" value="${escapeHtml(f.reply || "")}" placeholder="輸入回覆內容...">
+        <div class="flex-row" style="gap:4px;">
+          <button class="btn btn-primary btn-sm" onclick="replyFeedbackAndNotify('${f.id}')">回覆並通知</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteFeedback('${f.id}')">刪除</button>
+        </div>
+      </td>
     </tr>
   `).join("") : `<tr><td colspan="6" style="color:var(--muted); text-align:center;">${fq ? "找不到符合的改進建議" : "目前還沒有收到改進建議"}</td></tr>`;
 }
@@ -1452,13 +1468,15 @@ async function saveAdminSiteSettings() {
   db.announcement = document.getElementById("admAnnInput").value.trim();
   db.maintMac = document.getElementById("admMaintMac").value === "maint";
   db.maintWinExe = document.getElementById("admMaintWinExe").value === "maint";
+  const verEl = document.getElementById("admLatestAppVer"); if (verEl && verEl.value.trim()) db.latestAppVersion = verEl.value.trim();
   saveStore(); renderAll();
   if (fbReady) {
     try {
       await fbDb.collection("config").doc("site").set({
         announcement: db.announcement,
         maintMac: db.maintMac,
-        maintWinExe: db.maintWinExe
+        maintWinExe: db.maintWinExe,
+        latestAppVersion: db.latestAppVersion || "v1.0"
       }, { merge: true });
       showToast("已套用並同步到全站雲端！");
     } catch (e) { showToast("已套用本機（雲端寫入失敗）"); }
@@ -1715,6 +1733,7 @@ async function pullDirectory() {
     const snap = await fbDb.collection("directory").get();
     dirUsers = snap.docs.map(d => d.data()).filter(x => x && x.email);
     renderChatUsers();
+    try { watchChatUnreads(); } catch (_) {}
   } catch (_) {}
 }
 function getChatId(a, b) {
@@ -1749,6 +1768,7 @@ function openChatWith(email, nick) {
   const u = curUser();
   if (!u) return;
   activeChatEmail = email;
+  try { markChatReadNow(email); } catch (_) {}
   document.getElementById("chatHeader").textContent = `與「${nick}」對話中`;
   document.getElementById("chatMsgInput").disabled = false;
   document.getElementById("chatSendBtn").disabled = false;
@@ -1799,6 +1819,106 @@ async function sendChatMessage() {
 
 // 初次載入確保全部畫面同步更新
 try { renderAll(); renderTutImageSpecs(); renderNotifications(); } catch (e) { console.error(e); }
+
+// --- 忘記密碼重設信 ---
+async function sendPasswordReset() {
+  const em = (document.getElementById("authEmail")?.value || "").trim();
+  const errEl = document.getElementById("authErr");
+  if (!em) {
+    if (errEl) { errEl.textContent = "請先在上方輸入你的 Email，再點「忘記密碼？」。"; errEl.classList.remove("hidden"); }
+    else showToast("請先輸入 Email");
+    return;
+  }
+  if (!fbReady || !fbAuth) { showToast("雲端尚未連線，請稍後再試"); return; }
+  try {
+    await fbAuth.sendPasswordResetEmail(em);
+    if (errEl) errEl.classList.add("hidden");
+    showToast("已寄出重設密碼信到 " + em + "（請留意垃圾郵件夾）！");
+  } catch (e) {
+    const msg = e.code === "auth/user-not-found" ? "找不到這個 Email 的帳號" : ("寄送失敗：" + (e.message || e));
+    if (errEl) { errEl.textContent = msg; errEl.classList.remove("hidden"); }
+    else showToast(msg);
+  }
+}
+
+// --- 改進信箱：管理員回覆＋自動發送個人通知 ---
+async function replyFeedbackAndNotify(id) {
+  if (!isAdmin()) return;
+  const f = (db.feedbacks || []).find(x => x.id === id);
+  if (!f) return;
+  const reply = (document.getElementById("fbReply_" + id)?.value || "").trim();
+  if (!reply) { showToast("請先輸入回覆內容"); return; }
+  f.reply = reply;
+  f.status = "已完成";
+  saveStore();
+  renderAdmin();
+  if (fbReady) {
+    try { await fbDb.collection("feedbacks").doc(id).set({ reply, status: "已完成" }, { merge: true }); } catch (_) {}
+    if (f.email && f.email.includes("@")) {
+      try {
+        await fbDb.collection("notifications").add({
+          ts: Date.now(), time: nowStr(), scope: "user",
+          targetEmail: f.email.toLowerCase(),
+          text: `【改進信箱回覆】「${f.title}」：${reply}`
+        });
+      } catch (_) {}
+    }
+    showToast("已儲存回覆並自動發送個人通知！");
+  } else {
+    showToast("已儲存本機回覆");
+  }
+}
+
+// --- 聊天室未讀提醒（完全相容現有 Firestore 規則） ---
+var chatUnreadMap = {};
+var chatMetaUnsubs = {};
+function getChatReadKey(otherEmail) {
+  const u = curUser();
+  return u ? `linglang_chat_read_${u.email.toLowerCase()}_${otherEmail.toLowerCase()}` : "";
+}
+function markChatReadNow(otherEmail) {
+  const k = getChatReadKey(otherEmail);
+  if (k) localStorage.setItem(k, String(Date.now()));
+  delete chatUnreadMap[otherEmail.toLowerCase()];
+  updateChatUnreadBadge();
+}
+function updateChatUnreadBadge() {
+  const btn = document.getElementById("navChatBtn");
+  if (!btn) return;
+  const u = curUser();
+  if (!u) { btn.textContent = "聊天室"; return; }
+  const count = Object.values(chatUnreadMap).filter(Boolean).length;
+  btn.textContent = count > 0 ? `聊天室 (${count})` : "聊天室";
+}
+function watchChatUnreads() {
+  const u = curUser();
+  if (!fbReady || !u) return;
+  const peers = new Set();
+  if (u.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) peers.add(ADMIN_EMAIL.toLowerCase());
+  (dirUsers || []).forEach(x => {
+    const em = (x.email || "").toLowerCase();
+    if (em && em !== u.email.toLowerCase()) peers.add(em);
+  });
+  peers.forEach(em => {
+    if (chatMetaUnsubs[em]) return;
+    const chatId = getChatId(u.email, em);
+    try {
+      chatMetaUnsubs[em] = fbDb.collection("chats").doc(chatId).collection("messages")
+        .orderBy("ts", "desc").limit(1)
+        .onSnapshot(snap => {
+          if (snap.empty) return;
+          const m = snap.docs[0].data();
+          const lastRead = Number(localStorage.getItem(getChatReadKey(em)) || "0");
+          const fromOther = (m.senderEmail || "").toLowerCase() !== u.email.toLowerCase();
+          const isOpen = (activeChatEmail || "").toLowerCase() === em && document.getElementById("page-chat")?.classList.contains("active");
+          if (isOpen) { markChatReadNow(em); return; }
+          chatUnreadMap[em] = fromOther && (Number(m.ts || 0) > lastRead);
+          updateChatUnreadBadge();
+        }, () => {});
+    } catch (_) {}
+  });
+}
+
 </script>
 </body>
 </html>
